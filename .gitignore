@@ -1,0 +1,19 @@
+# Python environment
+myenv/
+venv/
+__pycache__/
+*.pyc
+
+# MLflow local tracking
+mlruns/
+mlflow.db
+
+# Temporary files
+*.log
+.DS_Store
+
+# Secrets
+.env
+.streamlit/secrets.toml
+
+data/monitoring/inference_logs.csv
