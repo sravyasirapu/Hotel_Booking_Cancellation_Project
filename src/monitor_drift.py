@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import ks_2samp
 
-REFERENCE_DATA_PATH = Path("data/processed/train.csv")
+REFERENCE_DATA_PATH = Path("data/reference/train.csv")
 INFERENCE_LOG_PATH = Path("data/monitoring/inference_logs.csv")
 REPORTS_DIR = Path("reports")
 DRIFT_JSON_PATH = REPORTS_DIR / "drift_report.json"

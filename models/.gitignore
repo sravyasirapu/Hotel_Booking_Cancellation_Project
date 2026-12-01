@@ -4,3 +4,5 @@
 /SVM.pkl
 /Naive_Bayes.pkl
 /best_model.pkl
+/final_model.pkl
+/input_schema.json
