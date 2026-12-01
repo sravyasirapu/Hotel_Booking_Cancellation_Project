@@ -40,7 +40,9 @@ jobs:
           pip install pytest
 
       - name: Run automated tests
-        run: pytest tests/ -v
+        env:
+            PYTHONPATH: .
+        run: python -m pytest tests/ -v
 
       - name: Run DVC pipeline
         run: dvc repro
