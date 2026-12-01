@@ -23,7 +23,7 @@ ROOT = Path(__file__).parent
 MODEL_PATH = ROOT / "models" / "final_model.pkl"
 SCHEMA_PATH = ROOT / "models" / "input_schema.json"
 METRICS_PATH = ROOT / "reports" / "metrics.json"
-COMPARISON_PATH = ROOT / "reports" / "model_comparison.csv"
+COMPARISON_PATH = ROOT / "reports" / "reference" / "model_comparison.csv"
 
 st.set_page_config(
     page_title="HotelGuard | Booking Intelligence",

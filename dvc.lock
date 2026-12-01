@@ -155,8 +155,8 @@ stages:
       size: 5756259
     - path: reports/training_summary.json
       hash: md5
-      md5: a756678e92d553d951d2260bb8443e02
-      size: 2744
+      md5: c14a3b3d3f668aae99451c85a5a9ae4a
+      size: 2742
   model_evaluation:
     cmd: python -m src.model_evaluation
     deps:
@@ -190,8 +190,8 @@ stages:
       size: 8627
     - path: reports/training_summary.json
       hash: md5
-      md5: a756678e92d553d951d2260bb8443e02
-      size: 2744
+      md5: c14a3b3d3f668aae99451c85a5a9ae4a
+      size: 2742
     - path: src/model_evaluation.py
       hash: md5
       md5: e2a812cd25c741d3acf86c692a1ab180
@@ -218,5 +218,5 @@ stages:
       size: 213
     - path: reports/model_comparison.csv
       hash: md5
-      md5: fbc1aed7a056abe67d54007e42f81276
-      size: 1483
+      md5: a0d19096762c9c5fd4644cafbcd889e9
+      size: 1480
