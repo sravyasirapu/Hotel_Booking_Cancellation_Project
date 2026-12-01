@@ -1,0 +1,11 @@
+
+myenv/
+.venv/
+.git/
+.dvc/cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+mlruns/
+.streamlit/secrets.toml
+.env

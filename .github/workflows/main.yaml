@@ -1,0 +1,86 @@
+
+name: Hotel Booking Cancellation CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.11"
+
+jobs:
+  train-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install project dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest
+
+      - name: Run automated tests
+        run: pytest tests/ -v
+
+      - name: Run DVC pipeline
+        run: dvc repro
+
+      - name: Display model metrics
+        run: dvc metrics show
+
+      - name: Run drift monitoring
+        run: python src/monitor_drift.py --generate-sample-data
+
+      - name: Build Docker image
+        run: docker build -t hotelguard:ci .
+
+      - name: Test Docker container
+        run: |
+          docker run -d --name hotelguard-ci -p 8501:8501 hotelguard:ci
+
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8501/_stcore/health; then
+              echo "HotelGuard application is healthy!"
+              docker rm -f hotelguard-ci
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Docker container health check failed"
+          docker logs hotelguard-ci
+          docker rm -f hotelguard-ci
+          exit 1
+
+      - name: Upload model and evaluation artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hotelguard-model-artifacts
+          path: |
+            models/final_model.pkl
+            models/input_schema.json
+            data/processed/train.csv
+            reports/metrics.json
+            reports/model_comparison.csv
+          if-no-files-found: warn
