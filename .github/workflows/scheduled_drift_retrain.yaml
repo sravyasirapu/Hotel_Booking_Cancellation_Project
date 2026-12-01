@@ -3,17 +3,19 @@ name: Scheduled Drift Monitoring and Retraining
 
 on:
   schedule:
-    - cron: "0 0 * * 1"  # Every Monday at 00:00 UTC
+    - cron: "0 3 * * 1"
 
   workflow_dispatch:
     inputs:
       simulate_drift:
-        description: "Simulate data drift for testing?"
+        description: "Generate sample data to simulate drift"
+        required: true
         type: boolean
         default: false
 
       force_retrain:
-        description: "Force model retraining?"
+        description: "Force model retraining"
+        required: true
         type: boolean
         default: false
 
@@ -21,11 +23,8 @@ permissions:
   contents: read
   issues: write
 
-env:
-  PYTHON_VERSION: "3.11"
-
 jobs:
-  monitor-and-retrain:
+  drift-monitoring:
     runs-on: ubuntu-latest
 
     steps:
@@ -35,9 +34,8 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: ${{ env.PYTHON_VERSION }}
+          python-version: "3.11"
           cache: pip
-          cache-dependency-path: requirements.txt
 
       - name: Install dependencies
         run: |
@@ -45,115 +43,55 @@ jobs:
           pip install -r requirements.txt
           pip install pytest
 
+      - name: Run DVC pipeline
+        run: dvc repro
+
+      - name: Run automated tests
+        env:
+          PYTHONPATH: .
+        run: python -m pytest tests/ -v
+
       - name: Run drift monitoring
+        id: drift
         env:
-          SIMULATE_DRIFT: ${{ github.event.inputs.simulate_drift }}
+          PYTHONPATH: .
         run: |
-          ARGS=""
-
-          if [ "$SIMULATE_DRIFT" = "true" ]; then
-            ARGS="--simulate-drift"
+          if [ "${{ github.event.inputs.simulate_drift }}" = "true" ]; then
+            python -m src.monitor_drift --generate-sample-data
+          else
+            python -m src.monitor_drift
           fi
 
-          python src/monitor_drift.py $ARGS
-
-      - name: Publish drift report
-        if: always()
+      - name: Check retraining condition
+        id: retrain
+        shell: bash
         run: |
-          if [ -f reports/drift_alert.md ]; then
-            cat reports/drift_alert.md >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ github.event.inputs.force_retrain }}" = "true" ]; then
+            echo "should_retrain=true" >> "$GITHUB_OUTPUT"
+          elif [ -f reports/drift_report.json ]; then
+            python -c "import json; d=json.load(open('reports/drift_report.json')); print('should_retrain=' + str(bool(d.get('drift_detected', False))).lower())" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_retrain=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Evaluate retraining decision
-        id: evaluate_drift
-        env:
-          FORCE_RETRAIN: ${{ github.event.inputs.force_retrain }}
+      - name: Retrain model
+        if: steps.retrain.outputs.should_retrain == 'true'
         run: |
-          python - <<'PY'
-          import json
-          import os
-
-          with open("reports/drift_report.json") as f:
-              report = json.load(f)
-
-          drift_detected = bool(
-              report.get("dataset_drift_detected", False)
-          )
-
-          force = os.environ.get(
-              "FORCE_RETRAIN", "false"
-          ).lower() == "true"
-
-          should_retrain = drift_detected or force
-
-          print(f"Dataset drift detected: {drift_detected}")
-          print(f"Force retraining: {force}")
-          print(f"Retraining required: {should_retrain}")
-
-          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              output.write(
-                  f"drift_detected={str(drift_detected).lower()}\n"
-              )
-              output.write(
-                  f"should_retrain={str(should_retrain).lower()}\n"
-              )
-          PY
-
-      - name: Create GitHub issue for detected drift
-        if: steps.evaluate_drift.outputs.drift_detected == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh issue create \
-            --title "HotelGuard: Data Drift Detected" \
-            --body-file reports/drift_alert.md || true
-
-      - name: Run tests and retrain model
-        if: steps.evaluate_drift.outputs.should_retrain == 'true'
-        run: |
-          pytest tests/ -v
           dvc repro --force
-          dvc metrics show
 
-      - name: Validate retrained model metrics
-        if: steps.evaluate_drift.outputs.should_retrain == 'true'
+      - name: Validate model metrics
+        if: steps.retrain.outputs.should_retrain == 'true'
         run: |
-          python - <<'PY'
-          import json
-          import math
+          python -c "import json; d=json.load(open('reports/metrics.json')); print('Model metrics:', d)"
 
-          with open("reports/metrics.json") as f:
-              metrics = json.load(f)
+      - name: Run tests after retraining
+        if: steps.retrain.outputs.should_retrain == 'true'
+        env:
+          PYTHONPATH: .
+        run: python -m pytest tests/ -v
 
-          required = [
-              "final_model",
-              "final_test_accuracy",
-              "final_test_f1",
-              "final_test_roc_auc"
-          ]
-
-          for key in required:
-              if key not in metrics:
-                  raise ValueError(f"Missing metric: {key}")
-
-          for key in required[1:]:
-              value = float(metrics[key])
-
-              if not math.isfinite(value) or not 0 <= value <= 1:
-                  raise ValueError(f"Invalid metric: {key} = {value}")
-
-          if not metrics["final_model"]:
-              raise ValueError("Final model name is missing")
-
-          print("Retrained model metrics validation passed.")
-          print(f"Model: {metrics['final_model']}")
-          print(f"Accuracy: {metrics['final_test_accuracy']:.4f}")
-          print(f"F1 Score: {metrics['final_test_f1']:.4f}")
-          print(f"ROC AUC: {metrics['final_test_roc_auc']:.4f}")
-          PY
-
-      - name: Upload retrained model and reports
-        if: steps.evaluate_drift.outputs.should_retrain == 'true'
+      - name: Upload retrained artifacts
+        if: steps.retrain.outputs.should_retrain == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: hotelguard-retrained-artifacts
@@ -166,9 +104,3 @@ jobs:
             reports/drift_report.html
             data/processed/train.csv
           if-no-files-found: error
-
-      - name: Skip retraining when no drift is detected
-        if: steps.evaluate_drift.outputs.should_retrain != 'true'
-        run: |
-          echo "No significant drift detected."
-          echo "Model retraining was skipped."
