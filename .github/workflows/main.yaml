@@ -39,18 +39,20 @@ jobs:
           pip install -r requirements.txt
           pip install pytest
 
-              - name: Run DVC pipeline
-                run: dvc repro
+      - name: Run DVC pipeline
+        run: dvc repro
 
-              - name: Run automated tests
-                env:
-                    PYTHONPATH: .
-                run: python -m pytest tests/ -v
+      - name: Run automated tests
+        env:
+          PYTHONPATH: .
+        run: python -m pytest tests/ -v
 
       - name: Display model metrics
         run: dvc metrics show
 
       - name: Run drift monitoring
+        env:
+          PYTHONPATH: .
         run: python src/monitor_drift.py --generate-sample-data
 
       - name: Build Docker image
