@@ -1,6 +1,6 @@
 # 🏨 Hotel Booking Cancellation Prediction – MLOps Project
 
-An end-to-end Machine Learning and MLOps project that predicts whether a hotel booking is likely to be canceled. The project includes data processing, feature engineering, model training, evaluation, drift monitoring, Docker containerization, and deployment using Streamlit Community Cloud.
+An end-to-end Machine Learning and MLOps project that predicts whether a hotel booking is likely to be canceled. The project covers data processing, feature engineering, model training, evaluation, experiment tracking, drift monitoring, automated retraining workflows, Docker containerization, and cloud deployment.
 
 ## 🚀 Live Application
 
@@ -10,7 +10,7 @@ An end-to-end Machine Learning and MLOps project that predicts whether a hotel b
 
 Hotel booking cancellations can affect revenue, room availability, and operational planning. This project uses machine learning to identify bookings that are likely to be canceled, helping hotels make more informed decisions.
 
-The application provides an interactive interface where users can enter booking details and receive cancellation predictions.
+HotelGuard provides an interactive application where users can enter booking details and receive cancellation predictions.
 
 ## ✨ Key Features
 
@@ -18,7 +18,11 @@ The application provides an interactive interface where users can enter booking 
 - **Dashboard:** Explore booking and prediction insights.
 - **Model Analytics:** View model performance metrics and candidate model comparisons.
 - **Drift Monitoring:** Monitor changes in incoming booking data against reference training data.
-- **ML Pipeline:** Automated multi-stage pipeline using DVC.
+- **ML Pipeline:** Automated five-stage machine learning pipeline using DVC.
+- **Experiment Tracking:** Track machine learning experiments using MLflow.
+- **Automated Testing:** Validate data, model functionality, and monitoring components using Pytest.
+- **CI/CD:** Automate pipeline execution, testing, and Docker image building through GitHub Actions.
+- **Scheduled Monitoring:** Run scheduled drift monitoring and support conditional model retraining.
 - **Docker Support:** Run the application inside a Docker container.
 - **Cloud Deployment:** Access the application through Streamlit Community Cloud.
 
@@ -37,12 +41,21 @@ The application provides an interactive interface where users can enter booking 
 | Containerization | Docker |
 | Testing | Pytest |
 | Version Control | Git and GitHub |
+| CI/CD | GitHub Actions |
 | Deployment | Streamlit Community Cloud |
 
 ## 📂 Project Structure
 
 ```text
-Hotel_Cancellation_Project/
+Hotel_Booking_Cancellation_Project/
+│
+├── .github/
+│   └── workflows/
+│       ├── main.yaml
+│       └── scheduled_drift_retrain.yaml
+│
+├── .streamlit/
+│   └── config.toml
 │
 ├── app.py
 ├── Dockerfile
@@ -54,44 +67,40 @@ Hotel_Cancellation_Project/
 │
 ├── data/
 │   ├── raw/
-│   └── processed/
+│   ├── ingested/
+│   ├── processed/
+│   └── reference/
 │
 ├── models/
-│   ├── final_model.pkl
-│   └── input_schema.json
 │
 ├── reports/
-│   ├── model_comparison.csv
-│   └── metrics/
+│   └── reference/
 │
 ├── src/
 │   ├── data_ingestion.py
-│   ├── preprocessing.py
+│   ├── data_preprocessing.py
 │   ├── feature_engineering.py
 │   ├── model_building.py
-│   ├── evaluation.py
+│   ├── model_evaluation.py
 │   └── monitor_drift.py
 │
-├── tests/
-│   ├── test_data.py
-│   ├── test_model.py
-│   └── test_monitoring.py
-│
-└── .streamlit/
-    └── config.toml
+└── tests/
+    ├── test_data.py
+    ├── test_model.py
+    └── test_monitoring.py
 ```
 
-*Note: This is a simplified representation of the project structure.*
+*Note: Generated model artifacts, processed datasets, and reports are managed through the DVC pipeline. Some generated files may not be stored directly in Git.*
 
 ## 🔄 Machine Learning Pipeline
 
 The project uses DVC to manage a five-stage machine learning pipeline:
 
 1. **Data Ingestion:** Load and validate the hotel booking dataset.
-2. **Preprocessing:** Clean and prepare the raw data.
+2. **Data Preprocessing:** Clean and prepare the data.
 3. **Feature Engineering:** Transform features for machine learning.
-4. **Model Building:** Train and compare candidate models.
-5. **Model Evaluation:** Evaluate model performance and save the final model.
+4. **Model Building:** Train and compare candidate machine learning models.
+5. **Model Evaluation:** Evaluate model performance and save the selected final model.
 
 Run the complete pipeline using:
 
@@ -101,7 +110,7 @@ dvc repro
 
 ## 📊 Model Performance
 
-The selected model is a **Decision Tree Classifier**.
+The selected deployment model is a **Decision Tree Classifier**.
 
 | Metric | Score |
 |---|---:|
@@ -121,6 +130,39 @@ Monitoring features include:
 - Feature-level drift detection.
 - Drift share calculation.
 - Logging of production inference data.
+- Drift report generation.
+
+## 🔁 CI/CD and Automated Retraining
+
+GitHub Actions automates important parts of the MLOps lifecycle.
+
+### Hotel Booking Cancellation CI/CD
+
+The main workflow performs:
+
+1. Dependency installation.
+2. DVC pipeline execution.
+3. Automated testing.
+4. Drift monitoring.
+5. Docker image build and container validation.
+6. Artifact upload.
+
+### Scheduled Drift Monitoring and Retraining
+
+The scheduled workflow supports:
+
+- Weekly drift monitoring.
+- Manual workflow execution.
+- Simulated drift testing.
+- Conditional model retraining when the drift condition is met.
+- Manual forced retraining.
+- Model metrics validation.
+- Automated tests after retraining.
+- Uploading retrained model artifacts.
+
+Both workflows can be monitored through the repository's GitHub Actions tab.
+
+**[View GitHub Actions](https://github.com/sravyasirapu/Hotel_Booking_Cancellation_Project/actions)**
 
 ## 🧪 Testing
 
@@ -131,6 +173,8 @@ Run the tests using:
 ```bash
 pytest -v
 ```
+
+The project currently includes 12 automated tests.
 
 ## 🐳 Run with Docker
 
@@ -200,10 +244,10 @@ streamlit run app.py
 
 ## 📌 Future Improvements
 
-- Integrate automated model retraining when significant drift is detected.
-- Add continuous integration and continuous deployment workflows.
-- Expand monitoring with additional production performance metrics.
-- Explore advanced classification algorithms and hyperparameter optimization.
+- Add more advanced production monitoring and alerting.
+- Explore additional classification algorithms and hyperparameter optimization.
+- Track model performance over time using real production outcomes.
+- Improve retraining validation and model promotion strategies.
 
 ## 👩‍💻 Author
 
