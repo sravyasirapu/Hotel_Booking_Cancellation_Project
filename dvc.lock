@@ -202,7 +202,7 @@ stages:
           experiment_name: Hotel_Cancellation_Prediction
           tracking_db: mlflow.db
         model_evaluation:
-          final_model: Decision_Tree
+          final_model: Random_Forest
     outs:
     - path: models/best_model.pkl
       hash: md5
@@ -210,13 +210,13 @@ stages:
       size: 63296877
     - path: models/final_model.pkl
       hash: md5
-      md5: 1d267a29dc1b1dff09b44204ed74be9b
-      size: 170691
+      md5: e6780ae86b476fc23fda7231aad15b79
+      size: 63296877
     - path: reports/metrics.json
       hash: md5
-      md5: 142d338c540caced9962f11a9db9a044
-      size: 213
+      md5: 3d1d93d700be4136efedd3fe18f9150a
+      size: 214
     - path: reports/model_comparison.csv
       hash: md5
-      md5: a0d19096762c9c5fd4644cafbcd889e9
-      size: 1480
+      md5: d78db503a311bc106982eb6f488ef3fb
+      size: 1479

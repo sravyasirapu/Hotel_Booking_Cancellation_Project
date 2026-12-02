@@ -34,4 +34,4 @@ model_evaluation:
   # which trained model the Streamlit app / Docker image should use:
   #   "best"  -> highest test F1 (Random Forest is usually best but its file is ~90 MB)
   #   or a model name: Logistic_Regression | Decision_Tree | Random_Forest | SVM | Naive_Bayes
-  final_model: Decision_Tree
+  final_model: Random_Forest
