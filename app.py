@@ -20,8 +20,8 @@ from src.monitor_drift import (
 
 ROOT = Path(__file__).parent
 
-MODEL_PATH = ROOT / "models" / "final_model.pkl"
-SCHEMA_PATH = ROOT / "models" / "input_schema.json"
+MODEL_PATH = ROOT / "deployment" / "final_model.pkl"
+SCHEMA_PATH = ROOT / "deployment" / "input_schema.json"
 METRICS_PATH = ROOT / "reports" / "metrics.json"
 COMPARISON_PATH = ROOT / "reports" / "reference" / "model_comparison.csv"
 
@@ -434,7 +434,7 @@ def booking_form():
     input_columns = schema.get("input_columns", [])
 
     if not input_columns:
-        st.error("Input schema not found in models/input_schema.json")
+        st.error("Input schema not found in deployment/input_schema.json")
         return None, False
 
     values = {}
@@ -757,7 +757,7 @@ elif page == "Dashboard":
         else:
             st.error("Model unavailable.")
 
-        st.code("models/final_model.pkl")
+        st.code("deployment/final_model.pkl")
 
     with right:
         st.markdown("### Reference Data")
